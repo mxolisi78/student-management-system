@@ -1,0 +1,148 @@
+{% extends 'students/base.html' %}
+
+{% block title %}{{ student.full_name }} - Details{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="fas fa-user-graduate"></i> {{ student.full_name }}</h2>
+    <div>
+        <a href="{% url 'students:student_edit' student.pk %}" class="btn btn-warning">
+            <i class="fas fa-edit"></i> Edit
+        </a>
+        <a href="{% url 'students:student_delete' student.pk %}" class="btn btn-danger">
+            <i class="fas fa-trash"></i> Delete
+        </a>
+        <a href="{% url 'students:student_list' %}" class="btn btn-secondary">
+            <i class="fas fa-arrow-left"></i> Back
+        </a>
+        <!-- Add this after the other buttons -->
+<a href="{% url 'students:pdf_report' student.pk %}" class="btn btn-success">
+    <i class="fas fa-file-pdf"></i> Download PDF Report
+</a>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Student Info -->
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-info-circle"></i> Student Information</h5>
+            </div>
+            <div class="card-body">
+                <dl class="row">
+                    <dt class="col-sm-5">Student Number</dt>
+                    <dd class="col-sm-7"><code>{{ student.student_number }}</code></dd>
+                    
+                    <dt class="col-sm-5">Full Name</dt>
+                    <dd class="col-sm-7">{{ student.full_name }}</dd>
+                    
+                    <dt class="col-sm-5">Email</dt>
+                    <dd class="col-sm-7">{{ student.email }}</dd>
+                    
+                    <dt class="col-sm-5">Course</dt>
+                    <dd class="col-sm-7"><span class="badge bg-info">{{ student.course }}</span></dd>
+                    
+                    <dt class="col-sm-5">Joined</dt>
+                    <dd class="col-sm-7">{{ student.created_at|date:"M d, Y" }}</dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Statistics -->
+    <div class="col-md-8">
+        <div class="card mb-3">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-chart-line"></i> Performance Summary</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3 text-center">
+                        <h6>Total Subjects</h6>
+                        <h3>{{ total_marks }}</h3>
+                    </div>
+                    <div class="col-md-3 text-center">
+                        <h6>Average</h6>
+                        <h3 class="{% if average_mark >= 70 %}text-success{% elif average_mark >= 50 %}text-warning{% else %}text-danger{% endif %}">
+                            {{ average_mark|floatformat:1 }}%
+                        </h3>
+                    </div>
+                    <div class="col-md-3 text-center">
+                        <h6>Highest</h6>
+                        <h3 class="text-success">{{ highest_mark|floatformat:1 }}%</h3>
+                    </div>
+                    <div class="col-md-3 text-center">
+                        <h6>Lowest</h6>
+                        <h3 class="text-danger">{{ lowest_mark|floatformat:1 }}%</h3>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Marks Table -->
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="fas fa-star"></i> Marks</h5>
+                <a href="{% url 'students:mark_add' %}?student={{ student.pk }}" class="btn btn-sm btn-primary">
+                    <i class="fas fa-plus"></i> Add Mark
+                </a>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Subject</th>
+                                <th>Mark</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for mark in marks %}
+                            <tr>
+                                <td>{{ mark.subject.subject_name }}</td>
+                                <td>
+                                    <span class="badge bg-{% if mark.mark >= 70 %}success{% elif mark.mark >= 50 %}warning{% else %}danger{% endif %}">
+                                        {{ mark.mark }}%
+                                    </span>
+                                </td>
+                                <td>
+                                    {% if mark.is_passing %}
+                                        <span class="badge bg-success">Pass</span>
+                                    {% else %}
+                                        <span class="badge bg-danger">Fail</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div class="btn-group btn-group-sm">
+                                        <a href="{% url 'students:mark_edit' mark.pk %}" class="btn btn-warning">
+                                            <i class="fas fa-edit"></i>
+                                        </a>
+                                        <a href="{% url 'students:mark_delete' mark.pk %}" class="btn btn-danger">
+                                            <i class="fas fa-trash"></i>
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="4" class="text-center text-muted py-3">
+                                    <i class="fas fa-star fa-2x d-block mb-2"></i>
+                                    No marks recorded yet.
+                                    <br>
+                                    <a href="{% url 'students:mark_add' %}?student={{ student.pk }}" class="btn btn-sm btn-primary mt-2">
+                                        <i class="fas fa-plus"></i> Add First Mark
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Student Management System{% endblock %}</title>
+    
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Custom CSS -->
+    <style>
+        body {
+            background-color: #f8f9fa;
+            padding-top: 60px;
+        }
+        .navbar {
+            box-shadow: 0 2px 4px rgba(0,0,0,.1);
+        }
+        .sidebar {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,.1);
+            margin-bottom: 20px;
+        }
+        .sidebar .nav-link {
+            color: #333;
+            border-radius: 5px;
+            padding: 10px 15px;
+            margin-bottom: 5px;
+            transition: all 0.3s;
+        }
+        .sidebar .nav-link:hover {
+            background: #e9ecef;
+            color: #007bff;
+        }
+        .sidebar .nav-link.active {
+            background: #007bff;
+            color: white;
+        }
+        .sidebar .nav-link i {
+            margin-right: 10px;
+            width: 20px;
+            text-align: center;
+        }
+        .main-content {
+            background: white;
+            border-radius: 10px;
+            padding: 25px;
+            box-shadow: 0 2px 4px rgba(0,0,0,.1);
+            min-height: 500px;
+        }
+        .card-stats {
+            border: none;
+            border-radius: 10px;
+            box-shadow: 0 2px 4px rgba(0,0,0,.1);
+            transition: transform 0.3s;
+        }
+        .card-stats:hover {
+            transform: translateY(-5px);
+        }
+        .card-stats .card-body {
+            padding: 20px;
+        }
+        .card-stats .icon {
+            font-size: 2.5rem;
+            opacity: 0.5;
+        }
+        .alert {
+            border-radius: 10px;
+        }
+        .badge {
+            padding: 5px 10px;
+            border-radius: 5px;
+        }
+        .table {
+            margin-bottom: 0;
+        }
+        .table th {
+            border-top: none;
+            background-color: #f8f9fa;
+        }
+        .search-box {
+            max-width: 300px;
+        }
+        .btn-group-sm {
+            gap: 5px;
+        }
+    </style>
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <!-- Navigation Bar -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary fixed-top">
+    <div class="container-fluid">
+        <a class="navbar-brand" href="{% url 'students:dashboard' %}">
+            <i class="fas fa-graduation-cap"></i> <strong>SMS</strong>
+        </a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarNav">
+            <ul class="navbar-nav me-auto">
+                <li class="nav-item">
+                    <a class="nav-link {% if request.path == '/' %}active{% endif %}" href="{% url 'students:dashboard' %}">
+                        <i class="fas fa-home"></i> Dashboard
+                    </a>
+                </li>
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">
+                        <i class="fas fa-users"></i> Students
+                    </a>
+                    <ul class="dropdown-menu">
+                        <li><a class="dropdown-item" href="{% url 'students:student_list' %}">
+                            <i class="fas fa-list"></i> All Students
+                        </a></li>
+                        <li><a class="dropdown-item" href="{% url 'students:student_add' %}">
+                            <i class="fas fa-user-plus"></i> Add Student
+                        </a></li>
+                    </ul>
+                </li>
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">
+                        <i class="fas fa-book"></i> Subjects
+                    </a>
+                    <ul class="dropdown-menu">
+                        <li><a class="dropdown-item" href="{% url 'students:subject_list' %}">
+                            <i class="fas fa-list"></i> All Subjects
+                        </a></li>
+                        <li><a class="dropdown-item" href="{% url 'students:subject_add' %}">
+                            <i class="fas fa-plus-circle"></i> Add Subject
+                        </a></li>
+                    </ul>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="{% url 'students:reports' %}">
+                        <i class="fas fa-chart-bar"></i> Reports
+                    </a>
+                </li>
+            </ul>
+            <ul class="navbar-nav">
+                {% if user.is_authenticated %}
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">
+                        <i class="fas fa-user-circle"></i> {{ user.username }}
+                    </a>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li><span class="dropdown-item disabled">
+                            <i class="fas fa-user-tag"></i> {{ user.get_full_name|default:"User" }}
+                        </span></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item" href="{% url 'admin:index' %}">
+                            <i class="fas fa-cog"></i> Admin Panel
+                        </a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li>
+                            <form method="POST" action="{% url 'students:logout' %}">
+                                {% csrf_token %}
+                                <button type="submit" class="dropdown-item text-danger">
+                                    <i class="fas fa-sign-out-alt"></i> Logout
+                                </button>
+                            </form>
+                        </li>
+                    </ul>
+                </li>
+                {% else %}
+                <li class="nav-item">
+                    <a class="nav-link" href="{% url 'students:login' %}">
+                        <i class="fas fa-sign-in-alt"></i> Login
+                    </a>
+                </li>
+                {% endif %}
+            </ul>
+        </div>
+    </div>
+</nav>
+
+    <div class="container-fluid mt-3">
+        <div class="row">
+            <!-- Sidebar -->
+            <div class="col-md-2">
+                <div class="sidebar">
+                    <h6 class="text-muted mb-3">Quick Actions</h6>
+                    <div class="nav flex-column">
+                        <a class="nav-link" href="{% url 'students:student_add' %}">
+                            <i class="fas fa-user-plus"></i> Add Student
+                        </a>
+                        <a class="nav-link" href="{% url 'students:subject_add' %}">
+    <i class="fas fa-plus-circle"></i> Add Subject
+</a>
+                        <a class="nav-link" href="{% url 'students:mark_add' %}">
+                            <i class="fas fa-pen"></i> Add Marks
+                        </a>
+                        <a class="nav-link" href="{% url 'students:top_performers' %}">
+                            <i class="fas fa-trophy"></i> Top Performers
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Main Content -->
+            <div class="col-md-10">
+                <!-- Messages -->
+                {% if messages %}
+                    {% for message in messages %}
+                    <div class="alert alert-{{ message.tags }} alert-dismissible fade show">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                    {% endfor %}
+                {% endif %}
+
+                <div class="main-content">
+                    {% block content %}
+                    {% endblock %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sidebar -->
+<div class="col-md-2">
+    <div class="sidebar">
+        <h6 class="text-muted mb-3">Quick Actions</h6>
+        <div class="nav flex-column">
+            <a class="nav-link" href="{% url 'students:student_add' %}">
+                <i class="fas fa-user-plus"></i> Add Student
+            </a>
+            <a class="nav-link" href="{% url 'students:subject_add' %}">
+                <i class="fas fa-plus-circle"></i> Add Subject
+            </a>
+            <a class="nav-link" href="{% url 'students:mark_add' %}">
+                <i class="fas fa-pen"></i> Add Marks
+            </a>
+            <a class="nav-link" href="{% url 'students:top_performers' %}">
+                <i class="fas fa-trophy"></i> Top Performers
+            </a>
+        </div>
+    </div>
+</div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- Custom JS -->
+    <script>
+        // Auto-dismiss alerts after 5 seconds
+        setTimeout(function() {
+            var alerts = document.querySelectorAll('.alert');
+            alerts.forEach(function(alert) {
+                var bsAlert = new bootstrap.Alert(alert);
+                bsAlert.close();
+            });
+        }, 5000);
+    </script>
+    <!-- At the bottom of base.html, before the closing body tag -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

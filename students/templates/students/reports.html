@@ -1,0 +1,353 @@
+{% extends 'students/base.html' %}
+{% load static %}
+
+{% block title %}Reports - Performance Analysis{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="fas fa-chart-bar"></i> Performance Reports</h2>
+    <div>
+        <a href="{% url 'students:export_excel' %}" class="btn btn-success">
+            <i class="fas fa-file-excel"></i> Export Excel
+        </a>
+        <a href="{% url 'students:top_performers' %}" class="btn btn-warning">
+            <i class="fas fa-trophy"></i> Top Performers
+        </a>
+    </div>
+</div>
+
+<!-- Summary Statistics Cards -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card card-stats bg-primary text-white">
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-8">
+                        <h6 class="card-title">Total Students</h6>
+                        <h2 class="mb-0">{{ total_students }}</h2>
+                    </div>
+                    <div class="col-4 text-end">
+                        <i class="fas fa-users icon"></i>
+                    </div>
+                </div>
+                <small>{{ total_with_marks }} with marks, {{ total_without_marks }} without</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card card-stats bg-success text-white">
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-8">
+                        <h6 class="card-title">Passing Students</h6>
+                        <h2 class="mb-0">{{ passing_students }}</h2>
+                    </div>
+                    <div class="col-4 text-end">
+                        <i class="fas fa-check-circle icon"></i>
+                    </div>
+                </div>
+                <small>Average ≥ 50%</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card card-stats bg-danger text-white">
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-8">
+                        <h6 class="card-title">Failing Students</h6>
+                        <h2 class="mb-0">{{ failing_students }}</h2>
+                    </div>
+                    <div class="col-4 text-end">
+                        <i class="fas fa-times-circle icon"></i>
+                    </div>
+                </div>
+                <small>Average &lt; 50%</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card card-stats bg-info text-white">
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-8">
+                        <h6 class="card-title">Overall Average</h6>
+                        <h2 class="mb-0">{{ overall_avg|floatformat:1 }}%</h2>
+                    </div>
+                    <div class="col-4 text-end">
+                        <i class="fas fa-chart-line icon"></i>
+                    </div>
+                </div>
+                <small>Across all subjects</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Subject Performance -->
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-book"></i> Subject Performance</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Subject</th>
+                                <th>Students</th>
+                                <th>Average Mark</th>
+                                <th>Highest</th>
+                                <th>Lowest</th>
+                                <th>Performance</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for subject in subject_stats %}
+                            <tr>
+                                <td><strong>{{ subject.subject_name }}</strong></td>
+                                <td>{{ subject.student_count }}</td>
+                                <td>
+                                    <span class="badge bg-{% if subject.avg_mark >= 70 %}success{% elif subject.avg_mark >= 50 %}warning{% else %}danger{% endif %}" style="font-size: 1em; padding: 5px 10px;">
+                                        {{ subject.avg_mark|floatformat:1 }}%
+                                    </span>
+                                </td>
+                                <td><span class="badge bg-success">{{ subject.highest_mark|floatformat:1 }}%</span></td>
+                                <td><span class="badge bg-danger">{{ subject.lowest_mark|floatformat:1 }}%</span></td>
+                                <td>
+                                    <div class="progress" style="height: 20px; width: 150px;">
+                                        <div class="progress-bar {% if subject.avg_mark >= 70 %}bg-success{% elif subject.avg_mark >= 50 %}bg-warning{% else %}bg-danger{% endif %}" 
+                                             role="progressbar" 
+                                             style="width: {{ subject.avg_mark|floatformat:0 }}%;" 
+                                             aria-valuenow="{{ subject.avg_mark|floatformat:0 }}" 
+                                             aria-valuemin="0" 
+                                             aria-valuemax="100">
+                                            {{ subject.avg_mark|floatformat:0 }}%
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="6" class="text-center text-muted">No subjects available</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Student Performance Table -->
+<div class="row">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="fas fa-user-graduate"></i> Student Performance</h5>
+                <span class="badge bg-info">{{ students.count }} students</span>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover" id="studentTable">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Student</th>
+                                <th>Course</th>
+                                <th>Subjects</th>
+                                <th>Average Mark</th>
+                                <th>Status</th>
+                                <th>Performance Level</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for student in students %}
+                            <tr>
+                                <td>{{ forloop.counter }}</td>
+                                <td>
+                                    <a href="{% url 'students:student_detail' student.pk %}" class="text-decoration-none">
+                                        <strong>{{ student.full_name }}</strong>
+                                    </a>
+                                </td>
+                                <td><span class="badge bg-info">{{ student.course }}</span></td>
+                                <td>{{ student.total_subjects }}</td>
+                                <td>
+                                    {% if student.avg_mark %}
+                                        <span class="badge bg-{% if student.avg_mark >= 70 %}success{% elif student.avg_mark >= 50 %}warning{% else %}danger{% endif %}" style="font-size: 0.9em; padding: 5px 10px;">
+                                            {{ student.avg_mark|floatformat:1 }}%
+                                        </span>
+                                    {% else %}
+                                        <span class="badge bg-secondary">No marks</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if student.avg_mark >= 50 %}
+                                        <span class="badge bg-success">✅ Pass</span>
+                                    {% elif student.avg_mark %}
+                                        <span class="badge bg-danger">❌ Fail</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary">-</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if student.avg_mark >= 80 %}
+                                        <span class="badge bg-primary">🌟 Outstanding</span>
+                                    {% elif student.avg_mark >= 70 %}
+                                        <span class="badge bg-success">✅ Excellent</span>
+                                    {% elif student.avg_mark >= 60 %}
+                                        <span class="badge bg-info">📈 Very Good</span>
+                                    {% elif student.avg_mark >= 50 %}
+                                        <span class="badge bg-warning text-dark">📊 Satisfactory</span>
+                                    {% elif student.avg_mark %}
+                                        <span class="badge bg-danger">📉 Needs Improvement</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary">No Data</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div class="btn-group btn-group-sm">
+                                        <a href="{% url 'students:student_detail' student.pk %}" class="btn btn-info" title="View">
+                                            <i class="fas fa-eye"></i>
+                                        </a>
+                                        <a href="{% url 'students:pdf_report' student.pk %}" class="btn btn-success" title="PDF">
+                                            <i class="fas fa-file-pdf"></i>
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="8" class="text-center text-muted py-4">
+                                    <i class="fas fa-users fa-3x d-block mb-3"></i>
+                                    No students found.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Course Distribution Chart -->
+<div class="row mt-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-pie-chart"></i> Course Distribution</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="courseChart" height="200"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-chart-line"></i> Subject Performance</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="subjectChart" height="200"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Course Distribution Chart
+        const courseCtx = document.getElementById('courseChart').getContext('2d');
+        const courseData = {
+            labels: [
+                {% for course in course_stats %}
+                    '{{ course.course }}',
+                {% endfor %}
+            ],
+            datasets: [{
+                data: [
+                    {% for course in course_stats %}
+                        {{ course.count }},
+                    {% endfor %}
+                ],
+                backgroundColor: [
+                    'rgba(54, 162, 235, 0.8)',
+                    'rgba(255, 99, 132, 0.8)',
+                    'rgba(255, 206, 86, 0.8)',
+                    'rgba(75, 192, 192, 0.8)',
+                    'rgba(153, 102, 255, 0.8)',
+                    'rgba(255, 159, 64, 0.8)'
+                ],
+                borderWidth: 1
+            }]
+        };
+        
+        new Chart(courseCtx, {
+            type: 'doughnut',
+            data: courseData,
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: {
+                        position: 'bottom'
+                    }
+                }
+            }
+        });
+
+        // Subject Performance Chart
+        const subjectCtx = document.getElementById('subjectChart').getContext('2d');
+        const subjectData = {
+            labels: [
+                {% for subject in subject_stats %}
+                    '{{ subject.subject_name }}',
+                {% endfor %}
+            ],
+            datasets: [{
+                label: 'Average Mark',
+                data: [
+                    {% for subject in subject_stats %}
+                        {{ subject.avg_mark|floatformat:1 }},
+                    {% endfor %}
+                ],
+                backgroundColor: 'rgba(54, 162, 235, 0.5)',
+                borderColor: 'rgba(54, 162, 235, 1)',
+                borderWidth: 2
+            }]
+        };
+        
+        new Chart(subjectCtx, {
+            type: 'bar',
+            data: subjectData,
+            options: {
+                responsive: true,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        max: 100,
+                        ticks: {
+                            callback: function(value) {
+                                return value + '%';
+                            }
+                        }
+                    }
+                },
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                }
+            }
+        });
+    });
+</script>
+{% endblock %}
+{% endblock %}
